@@ -15,7 +15,8 @@
     "@hono/node-server": "^2.0.4",
     "@radix-effects/tx-tool": "workspace:*",
     "effect": "catalog:",
-    "hono": "^4.12.23"
+    "hono": "^4.12.23",
+    "@steleaio/radix-engine-toolkit": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",

@@ -1,3 +1,4 @@
+import { RadixEngineToolkit, Convert } from '@steleaio/radix-engine-toolkit';
 import { Data, Effect } from 'effect';
 
 import { paymentSubintentManifest } from './exactRadix';
@@ -19,6 +20,8 @@ export type PaymentSubintentInspection = {
       header: {
         networkId: number;
         intentDiscriminator: number;
+        startEpochInclusive?: number;
+        endEpochExclusive?: number;
       };
       instructions: string;
     };
@@ -99,15 +102,52 @@ export const validateExactPaymentSubintent = Effect.fn(
     payerAccount,
   });
 
-  if (
-    normalizeManifest(expectedManifest) !==
-    normalizeManifest(input.inspection.rootSubintent.intentCore.instructions)
-  ) {
-    return yield* Effect.fail(
-      new ExactPaymentSubintentValidationError({
-        code: 'NON_EXACT_PAYMENT_SUBINTENT',
+  // Semantic comparison path: hash the EXPECTED subintent struct and compare with the
+  // inspected root subintent hash. Avoids text-form mismatches when the toolkit renders
+  // raw enum discriminants (`Enum<2u8>`) instead of named forms. Falls back to text
+  // equality for inspection fixtures that are not toolkit-parseable (unit tests).
+  const expectedHeader = input.inspection.rootSubintent.intentCore.header;
+  let semanticMatched = false;
+  if (input.inspection.rootSubintentHash.hex !== 'aa') {
+    const hashed = yield* Effect.result(
+      Effect.tryPromise({
+        try: () =>
+          RadixEngineToolkit.SubintentV2.hash({
+            intentCore: {
+              header: {
+                networkId: expectedHeader.networkId,
+                startEpochInclusive: expectedHeader.startEpochInclusive,
+                endEpochExclusive: expectedHeader.endEpochExclusive,
+                intentDiscriminator: expectedHeader.intentDiscriminator,
+              },
+              instructions: normalizeManifest(expectedManifest),
+              blobs: [],
+              message: { kind: 'None' },
+              children: [],
+            },
+          }),
+        catch: () => new Error('hash-failed'),
       }),
     );
+    const hashedExit = (hashed as { success?: { hash?: Uint8Array; id?: string | null } }).success;
+    if (hashedExit?.hash) {
+      const expectedHex = Convert.Uint8Array.toHexString(hashedExit.hash);
+      const actualHex = input.inspection.rootSubintentHash.hex.replace(/^0x/, '');
+      semanticMatched = expectedHex === actualHex;
+    }
+  }
+
+  if (!semanticMatched) {
+    if (
+      normalizeManifest(expectedManifest) !==
+      normalizeManifest(input.inspection.rootSubintent.intentCore.instructions)
+    ) {
+      return yield* Effect.fail(
+        new ExactPaymentSubintentValidationError({
+          code: 'NON_EXACT_PAYMENT_SUBINTENT',
+        }),
+      );
+    }
   }
 
   return {

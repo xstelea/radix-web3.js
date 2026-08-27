@@ -220,6 +220,9 @@ importers:
       '@radix-effects/tx-tool':
         specifier: workspace:*
         version: link:../../packages/tx-tool
+      '@steleaio/radix-engine-toolkit':
+        specifier: 'catalog:'
+        version: 2.0.0-dev.5
       effect:
         specifier: 4.0.0-beta.83
         version: 4.0.0-beta.83
