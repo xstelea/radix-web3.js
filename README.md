@@ -1,3 +1,5 @@
+
+
 # Radix Web3.js
 
 JavaScript and TypeScript packages for building Radix applications, wallet
@@ -29,6 +31,8 @@ tooling.
 | App  | Path                     | Description                                       |
 | ---- | ------------------------ | ------------------------------------------------- |
 | Docs | [apps/docs](./apps/docs) | Docusaurus documentation site for the repository. |
+
+A private X402 example is available in [examples/x402](./examples/x402).
 
 ## Tribute
 
